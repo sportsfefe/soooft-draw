@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>press</title>
+  <meta name="description" content="시간으로 그리는 말랑한 중력 드로잉" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: white;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+const gravity = 0.6;
+const dots = [];
+
+let drawing = false;
+let lastTime = 0;
+
+canvas.addEventListener("mousedown", (e) => {
+  drawing = true;
+  lastTime = Date.now();
+});
+
+canvas.addEventListener("mouseup", (e) => {
+  if (!drawing) return;
+  drawing = false;
+
+  // 클릭만 한 경우 → 점 하나
+  dots.push(createDot(e.offsetX, e.offsetY, 0.2));
+});
+
+canvas.addEventListener("mouseleave", () => drawing = false);
+
+canvas.addEventListener("mousemove", (e) => {
+  if (!drawing) return;
+
+  const now = Date.now();
+  const dt = now - lastTime;
+
+  // 머문 시간 → 말랑함
+  const softness = Math.min(dt / 120, 1);
+
+  dots.push(createDot(e.offsetX, e.offsetY, softness));
+
+  lastTime = now;
+});
+
+function createDot(x, y, softness) {
+  return {
+    x,
+    y,
+    r: 3 + softness * 6,
+    vy: 0,
+    squash: 1,
+    softness
+  };
+}
+
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (const d of dots) {
+    d.vy += gravity;
+    d.y += d.vy;
+
+    const ground = canvas.height - d.r;
+
+    if (d.y >= ground) {
+      d.y = ground;
+      d.vy *= -0.25 * (1 - d.softness);
+      d.squash = 1 + d.softness * 1.0;
+    }
+
+    d.squash += (1 - d.squash) * 0.12;
+
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.scale(1 / d.squash, d.squash);
+    ctx.beginPath();
+    ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+    ctx.fillStyle = "black";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
